@@ -15,7 +15,7 @@ const spotsOf = (d, x, z, rot) => {
   }
   return [[x, z, d.r]];
 };
-function builder(W, H, start, cap = 999) {
+function builder(W, H, start, cap = 99999) {
   const out = [];
   const put = (id, x, z, y = 0, rot = 0) => {
     const d = ITEMS[id], pts = spotsOf(d, x, z, rot);
@@ -37,10 +37,11 @@ function builder(W, H, start, cap = 999) {
   const pile = (id, x, z, n) => { const r = ITEMS[id].r, g = r * 2.02; for (let k = 0; k < n; k++) for (let i = 0; i < n - k; i++) for (let j = 0; j < n - k; j++) {
     const px = x + (i - (n - k - 1) / 2) * g, pz = z + (j - (n - k - 1) / 2) * g; if (!k) put(id, px, pz); else if (out.filter((o) => o.id === id && Math.abs(o.y - (r + (k - 1) * r * 1.43)) < 0.01 && Math.hypot(o.x - px, o.z - pz) < g * 0.75).length === 4) out.push({ id, x: px, z: pz, y: r + k * r * 1.43, rot: 0, spots: spotsOf(ITEMS[id], px, pz, 0) }); } };
   // 猫のおやつを、背の高い物の「カメラから見て裏側」に隠す
+  const rand2 = (r) => r, order = (a, r) => [...shuffle(a.slice(0, 24), r), ...a.slice(24, 200)];
   const hide = (id, rand) => {
     const d = ITEMS[id], top = new Map();
     for (const o of out) if (!ITEMS[o.id].bonus) { const k = o.x.toFixed(2) + o.z.toFixed(2), h = o.y + ITEMS[o.id].half; if (!top.has(k) || top.get(k).h < h) top.set(k, { o, h }); }
-    const c = shuffle([...top.values()].filter((t) => t.h > 0.6).sort((a, b) => b.h - a.h || a.o.x - b.o.x || a.o.z - b.o.z).slice(0, 16), rand);
+    const c = order([...top.values()].filter((t) => t.h > 0.6).sort((a, b) => b.h - a.h || a.o.x - b.o.x || a.o.z - b.o.z), rand2(rand));
     const back = (o, g) => { const q = ITEMS[o.id]; return o.z - (q.shape === 'box' ? q.z / 2 : q.r) - d.r - g; };
     for (const { o } of c) for (const g of [0.04, 0.2, 0.5]) if (put(id, o.x, back(o, g))) return true;
     // すきまが無い時は、裏にある積まれていない小物をどけて場所を作る
@@ -50,7 +51,22 @@ function builder(W, H, start, cap = 999) {
       for (const q of hit) out.splice(out.indexOf(q), 1); if (put(id, o.x, z)) return true; }
     return false;
   };
-  return { out, put, ring, line, tower, fill, pile, hide };
+  // ---- 見せ場。円の場所をひとつ取り、その中に大きな山や塔を組む ----
+  const zones = [];
+  const free = (x, z, r) => Math.abs(x) + r <= W && Math.abs(z) + r <= H && Math.hypot(x - start[0], z - start[1]) > r + 2.4 && zones.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + r + 0.25);
+  const raw = (id, x, z, y, rot = 0) => out.push({ id, x, z, y: y + ITEMS[id].half, rot, g: zones.length + 1, spots: spotsOf(ITEMS[id], x, z, rot) });
+  // 筒の塔。段ごとに半分ずらして積む
+  const silo = (id, x, z, R, layers, cap = 999) => { const d = ITEMS[id], box = d.shape === 'box', w = (box ? d.x : d.r * 2) * 1.03, n = Math.max(3, Math.floor(Math.PI / Math.asin(Math.min(0.99, w / 2 / R)))), g = 2 * R * Math.sin(Math.PI / n), dy = d.shape === 'ball' ? Math.sqrt(Math.max(d.r * d.r, 4 * d.r * d.r - g * g / 4)) * 1.003 : d.half * 2;
+    layers = Math.max(3, Math.min(layers, Math.floor(cap / n))); for (let k = 0; k < layers; k++) for (let i = 0; i < n; i++) { const a = (i + (k % 2) / 2) / n * Math.PI * 2; raw(id, x + Math.cos(a) * R, z + Math.sin(a) * R, k * dy, -a + Math.PI / 2); } return n * layers; };
+  // 魚の塔。頭を外へ向けて放射に並べ、段ごとに回す
+  const fishTower = (id, x, z, layers, cap = 999) => { const d = ITEMS[id], R = d.x * 1.02, n = Math.floor(Math.PI * 2 * (R - d.x / 2) / d.z * 0.96); layers = Math.max(4, Math.min(layers, Math.floor(cap / n))); for (let k = 0; k < layers; k++) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + k * 0.07; raw(id, x + Math.cos(a) * R, z + Math.sin(a) * R, k * d.y, Math.PI - a); } return R + d.x / 2; };
+  // 四角い城。上に大物をのせる
+  const block = (id, x, z, nx, nz, ny, top) => { const d = ITEMS[id], gx = (d.x ?? d.r * 2) * 1.02, gz = (d.z ?? d.r * 2) * 1.02; for (let k = 0; k < ny; k++) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) raw(id, x + (i - (nx - 1) / 2) * gx, z + (j - (nz - 1) / 2) * gz, k * d.half * 2); if (top) raw(top, x, z, ny * d.half * 2 + 0.01); };
+  // 球のピラミッド
+  const pyramid = (id, x, z, n) => { const r = ITEMS[id].r, g = r * 2.02; for (let k = 0; k < n; k++) for (let i = 0; i < n - k; i++) for (let j = 0; j < n - k; j++) raw(id, x + (i - (n - k - 1) / 2) * g, z + (j - (n - k - 1) / 2) * g, k * r * 1.43); };
+  // 柱の束
+  const columns = (id, x, z, h) => { const r = ITEMS[id].r * 1.04, hh = ITEMS[id].half * 2; for (let i = -1; i < 6; i++) { const a = i / 6 * Math.PI * 2, X = i < 0 ? x : x + Math.cos(a) * r * 2.02, Z = i < 0 ? z : z + Math.sin(a) * r * 2.02; for (let k = 0; k < Math.max(1, Math.round((i < 0 ? h : h * (i % 2 ? 0.75 : 0.5)))); k++) raw(id, X, Z, k * hh); } };
+  return { out, put, ring, line, tower, fill, pile, hide, zones, free, silo, fishTower, block, pyramid, columns, raw };
 }
 
 // ---- 難易度 ----
@@ -59,56 +75,65 @@ export const difficulty = (n) => {
   const base = 1 - Math.exp(-n / 22), wave = [-0.10, -0.04, 0.02, 0.06, 0.18][n % 5];
   return Math.max(0, Math.min(1, 0.08 + base * 0.74 + wave));
 };
-const THEMES = [
-  { name: '果物どっさり', kinds: ['果物'] }, { name: '畑のめぐみ', kinds: ['野菜'] }, { name: '肉まつり', kinds: ['肉'] }, { name: '魚づくし', kinds: ['魚料理'] },
-  { name: 'ごちそう大宴会', kinds: ['果物', '野菜', '肉', '魚料理'] },
-];
+const F = '果物', Y = '野菜', N = '肉', S = '魚料理';
+// 名前、分類、主役の塔に積む物、床の色
+const STAGE = [null,
+  ['いちごの丘', [F], 'strawberry', 0], ['ピーマンの塔', [Y], 'onion', 1], ['肉まつり', [N], 'meatball', 2], ['おすしの塔', [S], 'maguro', 3],
+  ['りんごの柱', [F], 'apple', 0], ['畑のめぐみ', [Y], 'piman', 1], ['からあげ山', [N], 'karaage', 4], ['あじのタワー', [S], 'aji', 2], ['ごちそう大宴会', [F, Y, N, S], 'mikan', 3],
+  ['みかん山', [F], 'mikan', 2], ['かぼちゃの森', [Y], 'pumpkin', 0], ['ハンバーグ城', [N], 'hamburg', 3], ['いくらの塔', [S], 'ikura', 1], ['たこ祭り', [S], 'aji', 2],
+  ['すいかの国', [F], 'peach', 4], ['巨大野菜畑', [Y], 'onion', 0], ['肉の都', [N], 'meatballL', 1], ['魚の摩天楼', [S], 'aji', 2], ['本まぐろ大宴会', [F, Y, N, S], 'apple', 3]];
 export function plan(n) {
-  const d = difficulty(n);
-  return { d, boss: n % 5 === 4,
-    slack: lerp(1.75, 1.08, d),      // 制限時間 = 人に近い自動プレイの秒数 × これ
-    grow: lerp(0.95, 1.35, d),       // 大きいほど、穴の成長に多くの点が要る
-    stack: Math.round(lerp(1, 7, d)),// 塔の高さ
-    bands: Math.round(lerp(4, 7, d)),// 輪の数(物の量)
-    guard: lerp(0, 0.5, d),          // 大きい物が小さい物の通り道をふさぐ割合
-    seed: 1000 + n * 77 };
+  const d = difficulty(n), t = Math.max(0, n - 1) / 18;
+  return { d, t, boss: n % 5 === 4,
+    slack: lerp(1.7, 1.12, d),       // 制限時間 = 人に近い自動プレイの秒数 × これ
+    grow: lerp(0.95, 1.25, d),       // 大きいほど、穴の成長に多くの点が要る
+    W: lerp(10.5, 24, t),            // 床の横幅の半分。1面は8.5
+    count: Math.round(lerp(340, 1750, t)), // 物の数
+    tall: lerp(5.5, 17, t),          // 塔の高さ
+    pairs: Math.round(lerp(2, 7, t)),// 左右対称に置く見せ場の組数
+    big: lerp(1.5, 2.45, t),         // いちばん大きい物(needの上限)
+    seed: 4000 + n * 77 };
 }
 // 検査で落ちた面だけ、並びの元の数を変える
-const RESEED = { 19: 1 };
+const RESEED = {};
 function generate(n) {
-  const p = plan(n), T = THEMES[n % 5], W = lerp(8, 9.6, p.d), H = lerp(10.5, 13, p.d);
-  const start = n % 3 === 1 ? [0, H * 0.72] : [0, 0];
-  return { name: T.name, W, H, start, grow: p.grow, boss: p.boss, d: p.d, cap: Math.round(lerp(250, 400, p.d)), build(b) {
-    const R = rng(p.seed + (RESEED[n] ?? 0) * 13), pick = (a) => a[R() * a.length | 0];
-    const all = Object.values(ITEMS).filter((i) => !i.bonus);
-    // 分類の中に足りない大きさがあれば、他の分類から借りる
-    // 大宴会の面は、分類を順ぐりに使って必ず混ぜる
-    const order = T.kinds.length > 1 ? shuffle(T.kinds, R) : null; let turn = 0;
-    const cls = (lo, hi) => { if (order) for (let i = 0; i < 4; i++) { const k = order[(turn + i) % 4], c = all.filter((q) => q.need > lo && q.need <= hi && q.kind === k); if (c.length) { turn += i + 1; return c; } } const own = all.filter((i) => i.need > lo && i.need <= hi && T.kinds.includes(i.kind)); return own.length ? own : all.filter((i) => i.need > lo && i.need <= hi); };
-    const tiny = pick(cls(0, 0.41)), small = [pick(cls(0.41, 0.6)), pick(cls(0.41, 0.63))], mid = [pick(cls(0.63, 0.86)), pick(cls(0.63, 0.96))], large = pick(cls(0.86, 1.3)), giant = pick(cls(1.3, 2));
-    const [cx, cz] = start, petals = 3 + (R() * 5 | 0), wave = n % 3 === 2 ? 0.1 + R() * 0.08 : 0, reach = Math.hypot(W, H * 1.6);
-    // 隅と縁に大物
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.tower(giant.id, sx * (W - giant.r - 0.15), sz * (H - giant.r - 0.15), giant.shape === 'cyl' && p.stack > 2 ? 2 : 1);
-    if (R() < p.guard * 2) { const g = R() < 0.5 ? 1 : -1; b.put(giant.id, g * W * 0.45, cz > 0 ? 0 : -H * 0.45); b.put(giant.id, -g * W * 0.45, cz > 0 ? -H * 0.3 : H * 0.45); }
-    // 出発点のまわりは必ず小さい物
-    b.fill(tiny.id, cx - 2.6, cz - 2.6, cx + 2.6, cz + 2.6, tiny.reach * 2 + 0.26, (x, z) => Math.hypot(x - cx, z - cz) < 2.5);
-    // 輪・花・放射・塔・山を外へ向かって並べる
-    let r = 3.1, k = 0;
-    while (r < reach && k < p.bands + 6) {
-      const far = k / p.bands, it = k % 3 === 2 && far > 0.25 ? (far > 0.6 ? large : pick(mid)) : far < 0.35 ? pick(small) : R() < 0.3 ? tiny : pick([...small, ...mid]);
-      const tall = it.shape === 'cyl' || it.shape === 'box', radial = !['ball', 'cyl'].includes(it.shape) && R() < 0.5, w = radial ? it.reach : it.shape === 'box' ? it.z / 2 : it.r;
-      r += w; const pitch = (radial ? (it.r ?? it.z / 2) : it.reach) * 2 + 0.22 + R() * 0.3, cnt = Math.max(3, Math.floor(Math.PI * 2 * r * (1 - wave) / pitch));
-      const stack = tall ? Math.max(1, Math.min(p.stack, Math.round(p.stack * (0.5 + R() * 0.7)))) : 1;
-      b.ring(it.id, cx, cz, r, r, tall && stack > 2 ? Math.ceil(cnt * 0.6) : cnt, { radial, stack, wave, petals, from: R() });
-      r += w + 0.24; k++;
+  const p = plan(n), [name, kinds, hero, floor] = STAGE[n], W = p.W, H = W * 1.32, start = n % 2 ? [0, H * 0.7] : [0, H * 0.12];
+  return { name, W, H, start, floor, t: p.t, grow: p.grow, boss: p.boss, build(b) {
+    const R = rng(p.seed + (RESEED[n] ?? 0) * 13), pick = (a) => a[R() * a.length | 0], all = Object.values(ITEMS).filter((i) => !i.bonus && i.need <= p.big), order = shuffle(kinds, R); let turn = 0;
+    // 大きさで選ぶ。分類に無ければ他から借りる。種類が増えすぎないよう、使った物を優先
+    const used = new Set(), sel = (lo, hi, ok = () => true) => { const c = all.filter((i) => i.need > lo && i.need <= hi && ok(i)); let own = c.filter((i) => i.kind === order[turn % order.length]); turn++; if (!own.length) own = c.filter((i) => kinds.includes(i.kind)); if (!own.length) own = c; if (!own.length) return null; const again = own.filter((i) => used.has(i.id)), r = again.length && used.size > 12 ? pick(again) : pick(own); used.add(r.id); return r; };
+    const flat = (i) => i.shape === 'cyl' || i.shape === 'box', tiny = sel(0, 0.41), small = [sel(0.41, 0.6), sel(0.41, 0.64), sel(0.5, 0.75)], far = Math.hypot(W, H + Math.abs(start[1]));
+    const D = ITEMS[hero], [sx, sz] = start; used.add(hero);
+    // 主役の塔。遠くからも見える高さにする
+    const hz = n % 2 ? -H * 0.2 : -H * 0.5, layers = (d, h) => Math.max(3, Math.round(h / (d.half * (d.shape === 'ball' ? 1.75 : 2))));
+    let hr; if (hero === 'aji') { hr = b.fishTower('aji', 0, hz, layers(D, p.tall)); } else { hr = Math.max(D.reach * 2.1, lerp(1.3, 2.4, p.t)); b.silo(hero, 0, hz, hr, layers(D, p.tall), 230); hr += D.reach; }
+    const giant = n === 14 ? ITEMS.tako : n >= 18 ? ITEMS.honmaguro : sel(p.big * 0.72, p.big, (i) => i.id !== hero) ?? ITEMS.watermelon; used.add(giant.id);
+    let rr = hr + 0.3; for (const it of [small[0], small[1]]) { rr += it.reach; b.ring(it.id, 0, hz, rr, rr, Math.floor(Math.PI * 2 * rr / (it.reach * 2 + 0.2))); rr += it.reach + 0.25; } b.zones.push([0, hz, rr]);
+    // 左右対称に、柱・山・城・筒・大物を置く。出発点から遠いほど大きい物
+    const per = p.count * 0.6 / p.pairs / 2, TY = shuffle(['silo', 'giant', 'block', 'pyramid', 'columns', kinds.includes(S) ? 'fish' : 'silo'], R);
+    for (let k = 0; k < p.pairs; k++) {
+      let best = null; for (let q = 0; q < 160; q++) { const r = lerp(1.6, 3.4, p.t) * (0.8 + R() * 0.5), x = r + 0.3 + R() * (W - r * 2 - 0.4), z = (R() * 2 - 1) * (H - r); if (!b.free(x, z, r) || !b.free(-x, z, r)) continue; const m = Math.min(...b.zones.map((o) => Math.hypot(o[0] - x, o[1] - z) - o[2] - r)); if (!best || r + Math.min(m, 3) * 0.3 > best.v) best = { x, z, r, v: r + Math.min(m, 3) * 0.3 }; }
+      if (!best) break; const { x, z, r } = best, f = Math.min(1, Math.hypot(x - sx, z - sz) / far), want = lerp(0.5, p.big * 0.62, Math.max(f, (k + 1) / p.pairs * 0.9)), h = p.tall * (0.5 + R() * 0.45), type = TY[k % TY.length]; let ok = false;
+      const it = (g) => sel(want * 0.75, want * 1.5, g) ?? sel(0.4, 1, g);
+      if (type === 'silo') { const d = it((i) => i.shape !== 'cap' && i.reach * 3.2 < r); if (d) { for (const s of [-1, 1]) b.silo(d.id, s * x, z, r - d.reach, layers(d, h), per * 1.3); ok = true; } }
+      if (type === 'fish' && r > 2.3) { for (const s of [-1, 1]) b.fishTower('aji', s * x, z, layers(ITEMS.aji, h), per * 1.3); ok = true; }
+      if (type === 'block') { const d = it((i) => flat(i) && i.reach * 2.6 < r); if (d) { const w = d.x ?? d.r * 2, e = d.z ?? d.r * 2, a = Math.max(1, Math.floor(r * 1.36 / w)), c = Math.max(1, Math.floor(r * 1.36 / e)), top = all.filter((i) => i.shape !== 'cap' && i.reach < r * 0.62 && i.need > d.need && kinds.includes(i.kind)).sort((q, w) => w.need - q.need)[0]; if (top) used.add(top.id); for (const s of [-1, 1]) b.block(d.id, s * x, z, a, c, Math.max(2, Math.min(10, Math.round(h * 0.5 / (d.half * 2)), Math.ceil(per * 1.2 / a / c))), top?.id); ok = true; } }
+      if (type === 'pyramid') { const d = it((i) => i.shape === 'ball' && i.r * 4 < r); if (d) { const m = Math.min(6, Math.floor(r * 1.4 / (d.r * 2.02))); for (const s of [-1, 1]) b.pyramid(d.id, s * x, z, m); ok = true; } }
+      if (type === 'columns') { const d = it((i) => i.shape === 'cyl' && i.r * 3.2 < r) ?? sel(0.4, 1.2, (i) => i.shape === 'cyl' && i.r * 3.2 < r); if (d) { for (const s of [-1, 1]) b.columns(d.id, s * x, z, Math.min(h / (d.half * 2), per / 4.7)); ok = true; } }
+      if (!ok) for (const s of [-1, 1]) b.put(giant.id, s * x, z, 0, s > 0 ? 0.5 : Math.PI - 0.5);
+      b.zones.push([x, z, r], [-x, z, r]);
     }
-    // すきまに山と小物
-    for (let i = 0; i < 3 + p.d * 5; i++) { const s = pick(small.filter((q) => q.shape === 'ball').concat(tiny.shape === 'ball' ? tiny : [])) ?? ITEMS.tomato; b.pile(s.id, (R() * 2 - 1) * (W - 1.4), (R() * 2 - 1) * (H - 1.4), p.d > 0.45 ? 3 : 2); }
-    b.fill(tiny.id, -W + 0.6, -H + 0.6, W - 0.6, H - 0.6, 1.5 - p.d * 0.35);
+    // 残りの床は、食べ物ごとに区画を分けて敷きつめる
+    const near0 = 2.9 + p.t * 1.6; b.fill(tiny.id, sx - 5, sz - 5, sx + 5, sz + 5, tiny.reach * 2 + 0.24, (x, z) => Math.hypot(x - sx, z - sz) < near0);
+    const K = 5 + Math.round(p.t * 8), seeds = Array.from({ length: K }, (_, i) => { const x = R() * W, z = (i + 0.5 + (R() - 0.5) * 0.7) / K * 2 * H - H, f = Math.min(1, Math.hypot(x, z - sz) / far); return { x, z, d: f < 0.18 ? tiny : f < 0.42 || R() < 0.3 ? pick(small) : sel(0.6, lerp(0.85, 1.5, p.t), (i) => i.id !== 'aji'), sq: R() < 0.5 }; });
+    const near = (x, z) => seeds.reduce((a, s) => { const e = (s.x - x) ** 2 + (s.z - z) ** 2; return e < a[0] ? [e, s] : a; }, [1e9, null])[1], base = b.out.length;
+    for (let m = 1; m < 6; m *= 1.12) { b.out.length = base; for (const s of seeds) { const g = (s.d.reach * 2 + 0.22) * m, gz = (s.d.shape === 'cap' || s.d.shape === 'box' ? ((s.d.r ?? s.d.z / 2) * 2 + 0.3) * m : g) * (s.sq ? 1 : 0.87); let row = 0;
+      for (let z = -H + gz / 2 + 0.2; z < H; z += gz, row++) for (let x = (s.sq ? 0.5 : (row % 2) / 2) * g; x < W; x += g) for (const q of x ? [-1, 1] : [1]) if (near(x, z) === s && b.zones.every((o) => Math.hypot(o[0] - q * x, o[1] - z) > o[2] + s.d.reach)) b.put(s.d.id, q * x, z); }
+      if (b.out.length <= p.count) break; }
   } };
 }
 const HAND = [
-  { name: 'はじめてのごはん', W: 8.5, H: 11, start: [0, 3.9], grow: 1, build(b) { // 猫の顔
+  { name: 'はじめてのごはん', floor: 0, W: 8.5, H: 11, start: [0, 3.9], grow: 1, build(b) { // 猫の顔
     b.put('pumpkin', -3, -1.6); b.put('pumpkin', 3, -1.6);
     b.ring('strawberry', -3, -1.6, 1.62, 1.62, 14); b.ring('strawberry', 3, -1.6, 1.62, 1.62, 14);
     b.put('apple', 0, 0.6);
@@ -122,29 +147,6 @@ const HAND = [
     b.line('peach', -7, 6.9, 7, 6.9, 8); b.line('apple', -4.4, 9.2, 4.4, 9.2, 6);
     b.line('corn', -2.2, -10, 2.2, -10, 2, 0); b.line('strawberry', -2, -8.6, 2, -8.6, 6); b.line('kiwi', -1.6, -7.4, 1.6, -7.4, 4);
     b.put('watermelon', -6.8, 9.4); b.put('watermelon', 6.8, 9.4);
-  } },
-  { name: '塔をくずせ', W: 8.5, H: 11.5, start: [0, 9.6], grow: 1, build(b) {
-    b.fill('meatball', -3, 7.4, 3, 11, 0.68);
-    b.line('tomato', -7.8, 8, -4, 8, 6); b.line('tomato', 4, 8, 7.8, 8, 6); b.line('wiener', -7.6, 9.2, -4.2, 9.2, 3); b.line('wiener', 4.2, 9.2, 7.6, 9.2, 3);
-    b.line('tomato', -7.8, 10.5, -4, 10.5, 6); b.line('tomato', 4, 10.5, 7.8, 10.5, 6);
-    [2, 3, 4, 6, 4, 3, 2].forEach((n, i) => b.tower('ikura', -6 + i * 2, 5.4, n));
-    b.line('karaage', -7, 3.7, 7, 3.7, 11);
-    b.tower('hamburg', -6.6, 1.2, 7); b.tower('hamburg', 6.6, 1.2, 7); b.tower('hamburg', -4.6, 1.2, 4); b.tower('hamburg', 4.6, 1.2, 4);
-    b.tower('salmon', 0, 0.6, 9); b.ring('mikan', 0, 0.6, 2.3, 2.1, 12);
-    b.line('ebifry', -7, -1.4, 7, -1.4, 8, Math.PI / 2);
-    b.tower('pineapple', -6.4, -4.6, 2); b.tower('pineapple', 6.4, -4.6, 2);
-    b.ring('carrot', 0, -5.4, 3.4, 2.8, 12, { radial: true }); b.tower('pumpkin', 0, -5.4, 3);
-    b.line('mikan', -3.8, -8.9, 3.8, -8.9, 6); b.put('chicken', -6.6, -9.4); b.put('chicken', 6.6, -9.4); b.line('bonemeat', -2.8, -10.6, 2.8, -10.6, 2, 0);
-  } },
-  { name: 'おすし大回転', W: 9.5, H: 12.5, start: [0, 0], grow: 1.1, build(b) {
-    for (let i = 0; i < 60; i++) { const a = 1.2 + i * 0.62 / Math.sqrt(1 + i * 0.12), r = 1.1 + a * 0.2; b.put(i < 34 ? 'blueberry' : 'tomato', Math.cos(a) * r, Math.sin(a) * r); }
-    b.ring('ikura', 0, 0, 4.4, 4.4, 22, { stack: 2 }); b.ring('maguro', 0, 0, 5.6, 5.6, 24); b.ring('ebifry', 0, 0, 7.1, 7.1, 32, { radial: true });
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      b.tower('tai', sx * 7.9, sz * 10.9, 3); b.tower('salmon', sx * 5.2, sz * 11.4, 5); b.tower('hamburg', sx * 8.6, sz * 8.4, 4); b.pile('lemon', sx * 5.6, sz * 9.2, 2); b.tower('pineapple', sx * 3.2, sz * 11.3, 1);
-    }
-    b.put('watermelon', 0, -10.6); b.put('watermelon', 0, 10.6);
-    for (const s of [-1, 1]) b.line('peach', s * 8.8, -5.5, s * 8.8, 5.5, 7);
-    b.fill('tomato', -4, -9.9, 4, 9.9, 0.8, (x, z) => Math.hypot(x, z) > 8.2);
   } },
 ];
 export const COUNT = 20;

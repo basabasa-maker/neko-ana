@@ -32,15 +32,24 @@ export const ITEMS = {
   ebifry:    { name: 'えびフライ', kind: '魚料理', shape: 'cap', r: 0.25, len: 1.6, pts: 7, need: 0.66 },
   salmon:    { name: '焼き鮭', kind: '魚料理', shape: 'box', x: 1.5, y: 0.34, z: 0.8, pts: 10, need: 0.9 },
   tai:       { name: '鯛の塩焼き', kind: '魚料理', shape: 'cyl', r: 1.3, h: 0.6, pts: 50, need: 1.5 },
+  aji:       { name: 'あじ', kind: '魚料理', shape: 'box', x: 1.5, y: 0.56, z: 0.4, pts: 6, need: 0.7 },
+  tako:      { name: 'たこ', kind: '魚料理', shape: 'ball', r: 1.6, pts: 110, need: 1.95 },
+  honmaguro: { name: '本まぐろ', kind: '魚料理', shape: 'cap', r: 0.95, len: 5.6, pts: 160, need: 2.3 },
   // 隠れた猫のおやつ(数には入らない)
   stick:     { name: 'とろとろスティック', bonus: 'stick', shape: 'cap', r: 0.16, len: 1.0, pts: 20, need: 0.4 },
   can:       { name: '猫缶', bonus: 'can', shape: 'cyl', r: 0.4, h: 0.36, pts: 30, need: 0.5 },
 };
+// 特大版。面が進むと、見慣れた食べ物が大きくなって出てくる
+const big = (of, k, name) => { const b = ITEMS[of], d = { ...b, name, of, k, need: b.need * k, pts: Math.round(b.pts * k ** 2.2) }; for (const p of ['r', 'h', 'len', 'x', 'y', 'z']) if (b[p]) d[p] = b[p] * k; ITEMS[of + 'L'] = d; };
+big('apple', 2.2, '特大りんご'); big('strawberry', 3.2, '特大いちご'); big('mikan', 2.6, '特大みかん'); big('watermelon', 1.4, '特大すいか'); big('peach', 2.4, '特大もも');
+big('pumpkin', 1.6, '特大かぼちゃ'); big('tomato', 4, '特大トマト'); big('nasu', 2, '特大なす'); big('corn', 2, '特大とうもろこし');
+big('hamburg', 2.2, '特大ハンバーグ'); big('bonemeat', 2, '特大骨つき肉'); big('chicken', 1.4, '特大ローストチキン'); big('meatball', 4, '特大ミートボール');
+big('maguro', 2.2, '特大まぐろ寿司'); big('ikura', 2.6, '特大いくら軍艦'); big('salmon', 2, '特大焼き鮭');
 for (const k in ITEMS) {
   const d = ITEMS[k]; d.id = k;
   d.half = d.shape === 'ball' || d.shape === 'cap' ? d.r : d.shape === 'box' ? d.y / 2 : d.h / 2;
   d.reach = d.shape === 'cap' ? d.len / 2 : d.shape === 'box' ? Math.hypot(d.x, d.z) / 2 : d.r;
 }
 // 穴の半径(サイズ1〜)。後ろの2つは、おやつや お助けで特別に大きくなった時だけ使う
-export const RADII = [0.62, 0.84, 1.08, 1.36, 1.7, 2.1, 2.5, 2.9];
-export const BASE_MAX = 6;
+export const RADII = [0.62, 0.84, 1.08, 1.36, 1.7, 2.1, 2.5, 2.95, 3.5, 4.1];
+export const BASE_MAX = 8;
