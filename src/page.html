@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>まるのみニャンコ</title>
+<meta name="claude:search" content="指でなぞって黒猫の形の穴を動かし、台の上の果物・野菜・肉・魚料理を全部飲み込む3Dのスマホ向けゲーム。食べると穴が大きくなり、大きな物も入る。隠れた猫缶、お助けアイテム、20面。穴ゲーム、ホールゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!--PWA--><link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a2533;--red:#e8443a;--cream:#fff7ea;--sun:#ffc534}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#7b4f33;color:var(--ink);font:16px/1.4 "Mochiy Pop One","Hiragino Maru Gothic ProN","Arial Rounded MT Bold",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 10px);display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.top{position:relative;width:100%;max-width:600px;display:grid;grid-template-columns:62px 1fr 62px;align-items:start}
+#face{width:62px;height:62px;border-radius:50%;background:var(--red);border:4px solid var(--cream);box-shadow:0 3px 0 #0004}#face svg{display:block;width:100%}
+.clock{justify-self:center;width:128px;margin-top:2px}#time{background:var(--ink);color:var(--cream);font-size:27px;line-height:1;padding:9px 0 8px;border-radius:15px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #0004}
+#time.low{background:var(--red);animation:beat .5s infinite alternate}#time.ice{background:#38b6a8}@keyframes beat{to{transform:scale(1.07)}}
+.bar{height:9px;margin:6px 8px 0;border-radius:9px;background:#2a2533aa;overflow:hidden;border:2px solid var(--ink)}.bar i{display:block;height:100%;width:0;background:var(--sun);transition:width .2s}
+#stop{pointer-events:auto;justify-self:end;width:48px;height:48px;border-radius:15px;background:var(--cream);box-shadow:0 3px 0 #0004;display:flex;gap:6px;align-items:center;justify-content:center}#stop i{width:6px;height:19px;border-radius:3px;background:var(--ink)}
+#chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:7px}.chip{position:relative;width:46px;height:52px;border-radius:13px;background:var(--cream);box-shadow:0 3px 0 #0003;text-align:center}.chip img{width:36px;height:36px;margin-top:1px;display:block;margin-inline:auto}.chip b{position:absolute;left:0;right:0;bottom:0;font-weight:400;font-size:14px;line-height:1.15;color:var(--ink);-webkit-text-stroke:3px var(--cream);paint-order:stroke fill}
+.chip.ok{background:#5cb34a;transform:scale(.82);transition:.25s}.chip.ok img{opacity:.45}.chip.ok b{font-size:0;height:18px}.chip.ok b::after{content:"";position:absolute;left:18px;bottom:12px;width:8px;height:17px;border:solid #fff;border-width:0 5px 5px 0;transform:rotate(42deg)}
+#tools{display:flex;gap:12px;pointer-events:auto}#tools button{position:relative;width:74px;height:74px;border-radius:21px;background:var(--cream);box-shadow:0 4px 0 #0004;padding:7px 2px 0}#tools svg{width:36px;height:36px;display:block;margin:0 auto}#tools span{display:block;font-size:13px;line-height:1.3}
+#tools em{position:absolute;right:-6px;top:-7px;min-width:26px;height:26px;line-height:26px;border-radius:13px;background:var(--on);color:#fff;font-style:normal;font-size:14px}#tools .run{background:var(--on);color:#fff}#tools .run em{background:var(--ink)}#tools button:disabled{opacity:.5}
+#tag{position:fixed;left:0;top:0;pointer-events:none;font-size:17px;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;white-space:nowrap}
+#card{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--cream);border-radius:22px;padding:14px 26px;text-align:center;pointer-events:none;box-shadow:0 5px 0 #0004;white-space:nowrap;animation:pin 1.7s both}#card b{display:block;font-weight:400;font-size:26px}#card.boss{background:var(--red);color:var(--cream)}@keyframes pin{0%{opacity:0;scale:.7}12%{opacity:1;scale:1}85%{opacity:1}100%{opacity:0}}
+#stick{position:fixed;width:104px;height:104px;margin:-52px;border-radius:50%;background:#fff5;border:3px solid #fff9;pointer-events:none}#knob{position:absolute;inset:26px;border-radius:50%;background:#fffd}
+#hint{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:12px 20px;border-radius:99px;pointer-events:none;white-space:nowrap}
+#pops{position:fixed;inset:0;pointer-events:none;overflow:hidden}.pop{position:absolute;font-weight:400;font-size:22px;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;animation:rise .9s ease-out forwards;transform:translate(-50%,-50%);white-space:nowrap}.pop.big{font-size:30px;color:var(--sun)}.pop.no{font-size:18px}
+@keyframes rise{0%{opacity:0;margin-top:14px}15%{opacity:1}70%{opacity:1}100%{opacity:0;margin-top:-52px}}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 22px)}
+#title{padding:0;gap:0;justify-content:space-between;background:none}#title header{position:relative;width:100%;background:var(--red);color:var(--cream);text-align:center;padding:calc(env(safe-area-inset-top) + clamp(14px,5vh,54px)) 16px clamp(8px,2vh,20px)}
+#title header::after{content:"";position:absolute;top:calc(100% - 1px);left:0;right:0;height:34px;background:radial-gradient(circle at 50% 0,var(--red) 0 24px,#0000 25px) 0 0/50px 34px repeat-x,radial-gradient(circle at 50% 0,#0003 0 27px,#0000 28px) 0 0/50px 34px repeat-x}
+h1{margin:0;font-size:clamp(32px,min(11vw,9vh),64px);line-height:1.1;font-weight:400}#title p{margin:5px 0 0;font-size:15px}
+#title #add{background:var(--ink);color:var(--cream);border-radius:14px;padding:8px 14px;margin:auto 12px 10px;font-size:13px;text-align:center}#title #upd{margin:auto 0 12px;padding:0 24px}#list{width:calc(100% - 24px);max-width:600px;max-height:62vh;overflow:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;padding:13px;margin-bottom:calc(env(safe-area-inset-bottom) + 14px);background:var(--cream);border-radius:24px;box-shadow:0 5px 0 #0004}
+#list button{min-height:58px;border-radius:15px;background:#ffd98a;box-shadow:0 3px 0 #d9a94e;padding:5px 0 6px}#list button.boss{background:var(--red);color:var(--cream);box-shadow:0 3px 0 #a02a22}#list button:active,.go:active{transform:translateY(3px);box-shadow:none}#list b{display:block;font-weight:400;font-size:22px;line-height:1.15}
+#list em{display:flex;gap:4px;justify-content:center;margin-top:3px}#list em i{width:9px;height:9px;border-radius:50%;background:#2a253333}#list em i.on{background:#2a2533}#list .boss em i.on{background:var(--sun)}
+@media(min-aspect-ratio:1/1){#list{grid-template-columns:repeat(10,minmax(0,1fr));max-width:860px}}
+#result,#pause{justify-content:center;background:#2a2533b3}#box,.box{background:var(--cream);border-radius:28px;padding:26px 22px;width:100%;max-width:340px;text-align:center;display:grid;gap:12px}
+h2{margin:0;font-size:42px;line-height:1.1;font-weight:400;color:var(--red)}#rs svg{width:56px;fill:#2a253322}#rs svg.on{fill:#ffb81c}#box p,.box p{margin:0 0 4px;font-size:15px}
+.go{min-height:52px;border-radius:16px;background:var(--red);color:var(--cream);font-size:18px;box-shadow:0 4px 0 #a02a22}.go.sub{background:#ece0cb;color:var(--ink);box-shadow:0 4px 0 #cdbd9f}
+#wait{position:fixed;inset:0;display:grid;place-items:center;background:var(--red);color:var(--cream);font-size:20px;padding:24px}
+@media(max-height:640px){.chip{width:38px;height:42px;border-radius:10px}.chip img{width:29px;height:29px}.chip b{font-size:13px}.chip.ok b::after{left:14px;bottom:9px}#chips{gap:4px;margin-top:5px}#tools button{width:62px;height:60px;border-radius:17px;padding-top:5px}#tools svg{width:27px;height:27px}.top{grid-template-columns:52px 1fr 52px}#face{width:52px;height:52px}.box,#box{padding:16px 20px;gap:9px}.go{min-height:46px}h2{font-size:34px}#rs svg{width:44px}}
+@media(min-width:620px){.top{max-width:760px}}
+@media(min-aspect-ratio:1/1){#tools{position:absolute;flex-direction:column;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 16px)}}
+@media(prefers-reduced-motion:reduce){#time.low{animation:none}}
+</style></head><body>
+<canvas id="view" aria-label="ゲーム画面"></canvas><div id="pops"></div><div id="stick" hidden><div id="knob"></div></div>
+<div id="tag" hidden>サイズ <span id="size">1</span></div>
+<div id="hud" hidden><div class="top"><div id="face"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M10 34 9 9q0-3 3-1l11 8h14l11-8q3-2 3 1l-1 25q0 18-20 18T10 34z" fill="#2a2533"/><path d="M14 14l6 5-6 5zM46 14l-6 5 6 5z" fill="#ff9fb0"/><circle cx="21" cy="31" r="6.500" fill="#ffe45c"/><circle cx="39" cy="31" r="6.500" fill="#ffe45c"/><ellipse cx="22" cy="31" rx="2.200" ry="4.800" fill="#17131c"/><ellipse cx="38" cy="31" rx="2.200" ry="4.800" fill="#17131c"/><path d="M23 40h14q0 8-7 8t-7-8z" fill="#e8443a"/><path d="M27 37h6l-3 3z" fill="#ff9fb0"/></svg></div>
+<div class="clock"><div id="time">0:00</div><div class="bar"><i id="done"></i></div></div><button id="stop" aria-label="一時停止"><i></i><i></i></button><div id="chips"></div></div><div id="tools"></div></div>
+<div id="card" hidden></div>
+<div hidden><div id="i-big"><svg viewBox="0 0 36 36"><ellipse cx="18" cy="22" rx="16" ry="10" fill="#2a2533"/><ellipse cx="18" cy="21" rx="11" ry="6" fill="#7a4bc0"/><path d="M18 1l7 8h-4v8h-6V9h-4z" fill="#ff7b54" stroke="#fff" stroke-width="1.500"/></svg></div><div id="i-magnet"><svg viewBox="0 0 36 36"><path d="M6 4h8v14a4 4 0 0 0 8 0V4h8v14a12 12 0 0 1-24 0z" fill="#e8443a"/><path d="M6 4h8v6H6zM22 4h8v6h-8z" fill="#cfd6e4"/></svg></div><div id="i-freeze"><svg viewBox="0 0 36 36"><circle cx="18" cy="20" r="14" fill="#38b6a8"/><circle cx="18" cy="20" r="10" fill="#fff"/><path d="M18 13v7l5 3" stroke="#2a2533" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 2h8v4h-8z" fill="#2a2533"/></svg></div></div>
+<div id="hint" hidden>指でなぞって穴を動かす</div>
+<div id="title" class="panel" hidden><header><h1>まるのみニャンコ</h1><p>ぜんぶ食べたらクリア</p></header><button id="upd" class="go" hidden>新しい版に更新する</button><p id="add" hidden>共有 → 表示を増やす →「ホーム画面に追加」で<br>アプリとして遊べます</p><div id="list"></div></div>
+<div id="pause" class="panel" hidden><div class="box"><p id="stage"></p><button id="back" class="go">つづける</button><button id="redo" class="go sub">はじめから</button><button id="snd" class="go sub">音：あり</button><button id="quit" class="go sub">面をえらぶ</button></div></div>
+<div id="result" class="panel" hidden><div id="box"><h2 id="rt"></h2><div id="rs"></div><p id="rd"></p><button id="next" class="go">つぎの面へ</button><button id="more" class="go">30秒のばして続ける</button><button id="again" class="go sub">もう一度</button><button id="home" class="go sub">面をえらぶ</button></div></div>
+<div id="wait">ごはんを準備中…</div>
+<script>/*APP*/</script></body></html>

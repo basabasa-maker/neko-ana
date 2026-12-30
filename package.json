@@ -1,0 +1,1 @@
+{"name":"neko-ana","version":"0.3.0","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node test/play.mjs && node test/extra.mjs","tune":"node test/play.mjs --tune"},"dependencies":{"@dimforge/rapier3d-compat":"^0.21.0","esbuild":"^0.28.2","three":"^0.188.0"},"devDependencies":{"@resvg/resvg-js":"^2.6.2"}}
