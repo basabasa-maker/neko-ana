@@ -138,6 +138,7 @@ function hud(force) {
   const t = Math.ceil(tl), key = [t, sim.left, sim.level2, Math.ceil(freeze), Math.ceil(sim.big), Math.ceil(sim.magnet), JSON.stringify(stock)].join(); if (key === hs && !force) return; hs = key;
   $('time').textContent = `${t / 60 | 0}:${String(t % 60).padStart(2, '0')}`; $('time').classList.toggle('low', t <= 15 && freeze <= 0); $('time').classList.toggle('ice', freeze > 0);
   $('done').style.width = `${(1 - sim.left / sim.total) * 100}%`; $('size').textContent = sim.level2 + 1;
+  $('restn').textContent = sim.left;
   const c = {}; for (const i of sim.items) if (i.state === 0) c[i.d.id] = (c[i.d.id] ?? 0) + 1;
   for (const e of $('chips').children) { const k = c[e.dataset.id] ?? 0, b = e.lastChild; if (b.textContent !== String(k)) b.textContent = k; e.classList.toggle('ok', !k); }
   const left = { big: sim.big, magnet: sim.magnet, freeze }; for (const b of $('tools').children) { const id = b.dataset.t, s = Math.ceil(left[id]); b.classList.toggle('run', s > 0); b.disabled = !stock[id] && s <= 0; b.querySelector('em').textContent = s > 0 ? s : stock[id]; }
@@ -189,6 +190,9 @@ const pause = () => { if (mode !== 'play') return; mode = 'pause'; up({ pointerI
 $('stop').onclick = pause; $('back').onclick = () => { mode = 'play'; show(null); }; $('redo').onclick = () => start(cur);
 $('tools').innerHTML = tools.map((t) => `<button data-t="${t.id}" style="--on:${t.on}">${$('i-' + t.id).innerHTML}<span>${t.name}</span><em>1</em></button>`).join('');
 $('tools').addEventListener('click', (e) => { const b = e.target.closest('button'), t = tools.find((q) => q.id === b?.dataset.t); if (!t || mode !== 'play' || !stock[t.id]) return; stock[t.id]--; if (t.id === 'freeze') freeze = t.sec; else sim[t.id] = Math.max(sim[t.id], t.sec); snd.grow(); shake = 1; hud(true); });
+// 残りの内訳は普段たたんでおく。開閉は端末に覚えさせる(l)
+const list = (open) => { $('chips').hidden = !open; $('rest').setAttribute('aria-expanded', open); };
+$('rest').onclick = () => { const s = store.get(); s.l = !s.l; store.set(s); list(s.l); }; list(!!store.get().l);
 $('snd').onclick = () => { const o = snd.toggle(); $('snd').textContent = o ? '音：あり' : '音：なし'; };
 initPhysics().then(() => { resize(); load(0); title(); $('wait').remove(); requestAnimationFrame(loop); if (location.hash === '#check') document.body.innerHTML = '<h2>' + LEVELS.map(print).reduce((a, b) => (Math.imul(a, 33) + b) | 0, 5) + '</h2>'; window.__neko = { print: () => LEVELS.map(print).join(), get sim() { return sim; }, get mode() { return mode; }, input, get info() { return renderer.info.render; }, get tl() { return tl; }, set tl(v) { tl = v; } }; })
   .catch((e) => { $('wait').textContent = '読み込めませんでした：' + e.message; });

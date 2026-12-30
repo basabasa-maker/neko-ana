@@ -2,3 +2,4 @@ node_modules/
 .claude/
 dist/
 .DS_Store
+promo/out/
