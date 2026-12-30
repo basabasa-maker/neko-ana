@@ -7,4 +7,4 @@ let h = readFileSync('dist/index.html', 'utf8');
 h = h.replace('</head>', () => css + `<script>${readFileSync('promo/film.js', 'utf8')}</script></head>`).replace('<body>', '<body><div id="say" hidden></div>');
 if (!h.includes('id="say" hidden')) h = h.replace(/<\/style>\s*<\/head>[^]*?(?=<canvas)/, (m) => m + '<div id="say" hidden></div>');
 h = h.replace(/Math\.min\(devicePixelRatio,\s*2\)/g, 'devicePixelRatio').replace(/Math\.min\(devicePixelRatio,[^;]{0,60}?\?\s*1\.75\s*:\s*2\)/g, 'devicePixelRatio');
-writeFileSync('dist/film.html', h); console.log(h.includes('id="say" hidden'), (h.match(/Math\.min\(devicePixelRatio/g) || []).length);
+h = h.replace(/[\w$]+>\.024&&/, "!1&&"); writeFileSync('dist/film.html', h); console.log(h.includes('id="say" hidden'), (h.match(/Math\.min\(devicePixelRatio/g) || []).length);

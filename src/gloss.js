@@ -31,8 +31,10 @@ function surf(nu, nv, pos, color, mat, o = {}) {
 function geo(P, N, K, I, mat) { const g = new THREE.BufferGeometry(), n = P.length / 3, m = new Float32Array(n * 4); for (let i = 0; i < n; i++) m.set(mat, i * 4);
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(m, 4)); g.setIndex(I); return g; }
 // 球を元にした形。f(方向x,y,z, u,v) が半径の倍率と色の素を返す
-const ball = (nu, nv, f, color, mat) => surf(nu, nv, (u, v) => { const a = u * TAU, t = v * PI, s = sin(t); return f(cos(a) * s, cos(t), sin(a) * s, a, t); }, color, mat);
-const ell = (r, x, y, z, sx, sy, sz, c, mat, nu = 14, nv = 10) => ball(cut(nu, 4), cut(nv, 3), (a, b, d) => [x + a * r * sx, y + b * r * sy, z + d * r * sz], () => c, mat);
+// 本体は粗くしても角が目立たないよう、角の数に下限を置く(小さい部品は ell が別に決める)
+const ball = (nu, nv, f, color, mat) => dome(Math.max(nu, 14), Math.max(nv, 10), f, color, mat);
+const dome = (nu, nv, f, color, mat) => surf(nu, nv, (u, v) => { const a = u * TAU, t = v * PI, s = sin(t); return f(cos(a) * s, cos(t), sin(a) * s, a, t); }, color, mat);
+const ell = (r, x, y, z, sx, sy, sz, c, mat, nu = 14, nv = 10) => dome(cut(nu, 4), cut(nv, 3), (a, b, d) => [x + a * r * sx, y + b * r * sy, z + d * r * sz], () => c, mat);
 // 点の列に沿った管。R(t) は太さ
 const tube = (pts, R, nu, nv, color, mat) => { const cv = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), T = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Q = new THREE.Vector3(), up = new THREE.Vector3(0.13, 0.2, 0.97).normalize();
   return surf(cut(nu, 4), cut(nv, 2), (u, v) => { const t = cl(v); cv.getPoint(t, Q); cv.getTangent(t, T); X.crossVectors(up, T).normalize(); Y.crossVectors(T, X); const r = R(t), a = -u * TAU; return [Q.x + (X.x * cos(a) + Y.x * sin(a)) * r, Q.y + (X.y * cos(a) + Y.y * sin(a)) * r, Q.z + (X.z * cos(a) + Y.z * sin(a)) * r]; }, color, mat, { flip: true }); };

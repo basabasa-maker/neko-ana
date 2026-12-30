@@ -1,4 +1,4 @@
-# まるのみニャンコ（試作 v0.5.0・仮タイトル）
+# まるのみニャンコ（試作 v0.5.1・仮タイトル）
 
 遊ぶ: https://basabasa-maker.github.io/neko-ana/ （iPhoneのSafariで開き、ホーム画面に追加）
 
