@@ -4,7 +4,7 @@ import { initPhysics, Sim } from '../src/sim.js'; import { LEVELS, plan } from '
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')[1], tune = process.argv.includes('--tune'), fast = process.argv.includes('--fast'), only = arg('only')?.split(',').map((x) => x - 1);
 const RUNS = fast ? [0] : [0, 1, 2, 3], tasks = LEVELS.filter((L) => !only || only.includes(L.n)).flatMap((L) => RUNS.map((k) => [L.n, k])).sort((a, b) => b[0] - a[0]); // 重い面から
 if (!arg('task')) { // 仕事を小さく分け、空いた所へ順に渡す
-  const out = {}, N = Math.max(2, cpus().length - 2); let next = 0;
+  const out = {}, N = process.env.CI ? cpus().length : Math.max(2, cpus().length - 2); let next = 0;
   const run = () => new Promise((done) => { const go = () => { if (next >= tasks.length) return done(); const [n, k] = tasks[next++]; let o = '', e = ''; const c = spawn(process.execPath, [process.argv[1], `--task=${n}/${k}`]); c.stdout.on('data', (d) => o += d); c.stderr.on('data', (d) => e += d);
     c.on('close', () => { const l = o.split('\n').find((q) => q.startsWith('{')); if (l) (out[n] ??= [])[k] = JSON.parse(l); else console.log(`${n + 1}面 途中で落ちた`, e.split('\n').filter((q) => !q.includes('certificate')).join(' ').slice(0, 300)); go(); }); }; go(); });
   await Promise.all(Array.from({ length: N }, run)); let good = true; const times = [];
@@ -16,4 +16,4 @@ if (!arg('task')) { // 仕事を小さく分け、空いた所へ順に渡す
   process.exit(good ? 0 : 1);
 }
 const [n, k] = arg('task').split('/').map(Number); await initPhysics(); const L = LEVELS[n], s = new Sim(L), by = new Set(), bonus = []; s.items.forEach((i) => i.d.bonus ? bonus.push(i.d.id) : by.add(i.d.id)); s.free();
-const t0 = performance.now(), r = play(L, k ? 'human' : 'quick', k || 1, 420); r.ms = (performance.now() - t0) / (r.time * 60); console.log(JSON.stringify({ ...r, rest: r.rest.slice(0, 8), kinds: by.size, bonus }));
+const t0 = performance.now(), r = play(L, k ? 'human' : 'quick', k || 1, 1200); r.ms = (performance.now() - t0) / (r.time * 60); console.log(JSON.stringify({ ...r, rest: r.rest.slice(0, 8), kinds: by.size, bonus }));

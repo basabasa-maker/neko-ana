@@ -15,7 +15,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap 
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#7b4f33');
 scene.environment = studio(renderer); scene.environmentIntensity = 0.75;
-const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 260);
+const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 600);
 scene.add(new THREE.HemisphereLight('#fff8ee', '#d9a884', 1.5));
 const sun = new THREE.DirectionalLight('#fff0d6', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.blurSamples = 8;
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 3; scene.add(sun, sun.target);
@@ -171,7 +171,7 @@ addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key.startsWith('A
 document.addEventListener('visibilitychange', () => { prev = performance.now(); if (document.hidden) pause(); });
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 function title() { mode = 'title'; $('hud').hidden = true; $('hint').hidden = true; $('stick').hidden = true; const s = store.get();
-  $('list').innerHTML = LEVELS.map((L, i) => `<button data-n="${i}" class="${L.boss ? 'boss' : ''}" aria-label="${i + 1}面 ${L.name}"><b>${i + 1}</b><em>${[1, 2, 3].map((k) => `<i class="${k <= (s[i] || 0) ? 'on' : ''}"></i>`).join('')}</em></button>`).join(''); show('title'); }
+  $('list').innerHTML = LEVELS.map((L, i) => `<button data-n="${i}" class="${L.boss ? 'boss' : ''}" aria-label="${i + 1}面 ${L.name}"><b>${i + 1}</b><em>${[1, 2, 3].map((k) => `<i class="${k <= (s[i] || 0) ? 'on' : ''}"></i>`).join('')}</em></button>`).join(''); show('title'); const last = Math.max(-1, ...Object.keys(s).filter((k) => +k >= 0).map(Number)), b = $('list').children[Math.min(LEVELS.length - 1, last + 1)]; $('list').scrollTop = b.offsetTop - $('list').offsetTop - $('list').clientHeight / 2; }
 $('list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) start(+b.dataset.n); });
 $('next').onclick = () => start(cur + 1); $('again').onclick = () => start(cur); $('home').onclick = () => { load(cur); title(); };
 $('more').onclick = () => { tl = 30; mode = 'play'; input.x = input.z = 0; show(null); };

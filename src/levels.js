@@ -81,21 +81,28 @@ const STAGE = [null,
   ['いちごの丘', [F], 'strawberry', 0], ['ピーマンの塔', [Y], 'onion', 1], ['肉まつり', [N], 'meatball', 2], ['おすしの塔', [S], 'maguro', 3],
   ['りんごの柱', [F], 'apple', 0], ['畑のめぐみ', [Y], 'piman', 1], ['からあげ山', [N], 'karaage', 4], ['あじのタワー', [S], 'aji', 2], ['ごちそう大宴会', [F, Y, N, S], 'mikan', 3],
   ['みかん山', [F], 'mikan', 2], ['かぼちゃの森', [Y], 'pumpkin', 0], ['ハンバーグ城', [N], 'hamburg', 3], ['いくらの塔', [S], 'ikura', 1], ['たこ祭り', [S], 'aji', 2],
-  ['すいかの国', [F], 'peach', 4], ['巨大野菜畑', [Y], 'onion', 0], ['肉の都', [N], 'meatballL', 1], ['魚の摩天楼', [S], 'aji', 2], ['本まぐろ大宴会', [F, Y, N, S], 'apple', 3]];
+  ['すいかの国', [F], 'peach', 4], ['巨大野菜畑', [Y], 'onion', 0], ['肉の都', [N], 'meatballL', 1], ['魚の摩天楼', [S], 'aji', 2], ['本まぐろ大宴会', [F, Y, N, S], 'apple', 3],
+  // 21面から
+  ['いちご大行列', [F], 'strawberry', 4], ['たまねぎ御殿', [Y], 'onion', 2], ['ウインナー街道', [N, Y], 'meatball', 0], ['回らない寿司', [S], 'maguro', 1], ['夜店ごちそう', [N, S], 'karaage', 4],
+  ['もも色の谷', [F], 'peach', 1], ['ピーマン迷宮', [Y], 'piman', 3], ['肉だんご連峰', [N], 'meatball', 2], ['大漁市場', [S], 'aji', 0], ['満腹のお祭り', [F, Y, N, S], 'mikan', 4],
+  ['レモン畑', [F], 'lemon', 2], ['きのこの里', [Y], 'shiitake', 0], ['ハンバーグ工場', [N], 'hamburg', 4], ['いくら大噴火', [S], 'ikura', 2], ['お弁当の国', [N, Y], 'karaage', 1],
+  ['りんご大聖堂', [F], 'apple', 0], ['収穫祭', [Y], 'onion', 1], ['炭火の宮殿', [N], 'meatball', 3], ['海底神殿', [S], 'aji', 2], ['王様の晩ごはん', [F, Y, N, S], 'peach', 4],
+  ['キウイ銀河', [F], 'kiwi', 4], ['トマト大洪水', [Y], 'tomato', 2], ['からあげ天国', [N], 'karaage', 0], ['寿司の超高層', [S], 'maguro', 1], ['深海の主', [S, N], 'ikura', 2],
+  ['くだもの宇宙', [F], 'mikan', 1], ['野菜の大陸', [Y], 'piman', 0], ['肉の帝国', [N], 'meatballL', 3], ['魚の王国', [S], 'aji', 2], ['まるのみ大感謝祭', [F, Y, N, S], 'apple', 4]];
 export function plan(n) {
-  const d = difficulty(n), t = Math.max(0, n - 1) / 18;
-  return { d, t, boss: n % 5 === 4,
+  const d = difficulty(n), t = Math.min(1, Math.max(0, n - 1) / 18), u = Math.max(0, n - 19) / 30;
+  return { d, t, u, boss: n % 5 === 4,
     slack: lerp(1.7, 1.12, d),       // 制限時間 = 人に近い自動プレイの秒数 × これ
     grow: lerp(0.95, 1.25, d),       // 大きいほど、穴の成長に多くの点が要る
-    W: lerp(10.5, 24, t),            // 床の横幅の半分。1面は8.5
-    count: Math.round(lerp(340, 1750, t)), // 物の数
-    tall: lerp(5.5, 17, t),          // 塔の高さ
-    pairs: Math.round(lerp(2, 7, t)),// 左右対称に置く見せ場の組数
-    big: lerp(1.5, 2.45, t),         // いちばん大きい物(needの上限)
+    W: lerp(10.5, 24, t) + 12 * u,   // 床の横幅の半分。1面は8.5
+    count: Math.round(lerp(340, 1750, t) + 1850 * u), // 物の数
+    tall: lerp(5.5, 17, t) + 6 * u,  // 塔の高さ
+    pairs: Math.round(lerp(2, 7, t) + 4 * u),// 左右対称に置く見せ場の組数
+    big: lerp(1.5, 2.45, t) + 0.75 * u, // いちばん大きい物(needの上限)
     seed: 4000 + n * 77 };
 }
 // 検査で落ちた面だけ、並びの元の数を変える
-const RESEED = {};
+const RESEED = { 48: 3 };
 function generate(n) {
   const p = plan(n), [name, kinds, hero, floor] = STAGE[n], W = p.W, H = W * 1.32, start = n % 2 ? [0, H * 0.7] : [0, H * 0.12];
   return { name, W, H, start, floor, t: p.t, grow: p.grow, boss: p.boss, build(b) {
@@ -106,13 +113,13 @@ function generate(n) {
     const D = ITEMS[hero], [sx, sz] = start; used.add(hero);
     // 主役の塔。遠くからも見える高さにする
     const hz = n % 2 ? -H * 0.2 : -H * 0.5, layers = (d, h) => Math.max(3, Math.round(h / (d.half * (d.shape === 'ball' ? 1.75 : 2))));
-    let hr; if (hero === 'aji') { hr = b.fishTower('aji', 0, hz, layers(D, p.tall)); } else { hr = Math.max(D.reach * 2.1, lerp(1.3, 2.4, p.t)); b.silo(hero, 0, hz, hr, layers(D, p.tall), 230); hr += D.reach; }
-    const giant = n === 14 ? ITEMS.tako : n >= 18 ? ITEMS.honmaguro : sel(p.big * 0.72, p.big, (i) => i.id !== hero) ?? ITEMS.watermelon; used.add(giant.id);
+    let hr; if (hero === 'aji') { hr = b.fishTower('aji', 0, hz, layers(D, p.tall)); } else { hr = Math.max(D.reach * 2.1, lerp(1.3, 2.4, p.t) + p.u); b.silo(hero, 0, hz, hr, layers(D, p.tall), Math.round(230 + 200 * p.u)); hr += D.reach; }
+    const giant = n === 14 ? ITEMS.tako : n >= 20 ? ITEMS[['honmaguro', 'watermelonL', 'tako', 'chickenL', 'pumpkinL'][n % 5]] : n >= 18 ? ITEMS.honmaguro : sel(p.big * 0.72, p.big, (i) => i.id !== hero) ?? ITEMS.watermelon; used.add(giant.id);
     let rr = hr + 0.3; for (const it of [small[0], small[1]]) { rr += it.reach; b.ring(it.id, 0, hz, rr, rr, Math.floor(Math.PI * 2 * rr / (it.reach * 2 + 0.2))); rr += it.reach + 0.25; } b.zones.push([0, hz, rr]);
     // 左右対称に、柱・山・城・筒・大物を置く。出発点から遠いほど大きい物
     const per = p.count * 0.6 / p.pairs / 2, TY = shuffle(['silo', 'giant', 'block', 'pyramid', 'columns', kinds.includes(S) ? 'fish' : 'silo'], R);
     for (let k = 0; k < p.pairs; k++) {
-      let best = null; for (let q = 0; q < 160; q++) { const r = lerp(1.6, 3.4, p.t) * (0.8 + R() * 0.5), x = r + 0.3 + R() * (W - r * 2 - 0.4), z = (R() * 2 - 1) * (H - r); if (!b.free(x, z, r) || !b.free(-x, z, r)) continue; const m = Math.min(...b.zones.map((o) => Math.hypot(o[0] - x, o[1] - z) - o[2] - r)); if (!best || r + Math.min(m, 3) * 0.3 > best.v) best = { x, z, r, v: r + Math.min(m, 3) * 0.3 }; }
+      let best = null; for (let q = 0; q < 160; q++) { const r = (lerp(1.6, 3.4, p.t) + p.u) * (0.8 + R() * 0.5), x = r + 0.3 + R() * (W - r * 2 - 0.4), z = (R() * 2 - 1) * (H - r); if (!b.free(x, z, r) || !b.free(-x, z, r)) continue; const m = Math.min(...b.zones.map((o) => Math.hypot(o[0] - x, o[1] - z) - o[2] - r)); if (!best || r + Math.min(m, 3) * 0.3 > best.v) best = { x, z, r, v: r + Math.min(m, 3) * 0.3 }; }
       if (!best) break; const { x, z, r } = best, f = Math.min(1, Math.hypot(x - sx, z - sz) / far), want = lerp(0.5, p.big * 0.62, Math.max(f, (k + 1) / p.pairs * 0.9)), h = p.tall * (0.5 + R() * 0.45), type = TY[k % TY.length]; let ok = false;
       const it = (g) => sel(want * 0.75, want * 1.5, g) ?? sel(0.4, 1, g);
       if (type === 'silo') { const d = it((i) => i.shape !== 'cap' && i.reach * 3.2 < r); if (d) { for (const s of [-1, 1]) b.silo(d.id, s * x, z, r - d.reach, layers(d, h), per * 1.3); ok = true; } }
@@ -125,7 +132,7 @@ function generate(n) {
     }
     // 残りの床は、食べ物ごとに区画を分けて敷きつめる
     const near0 = 2.9 + p.t * 1.6; b.fill(tiny.id, sx - 5, sz - 5, sx + 5, sz + 5, tiny.reach * 2 + 0.24, (x, z) => Math.hypot(x - sx, z - sz) < near0);
-    const K = 5 + Math.round(p.t * 8), seeds = Array.from({ length: K }, (_, i) => { const x = R() * W, z = (i + 0.5 + (R() - 0.5) * 0.7) / K * 2 * H - H, f = Math.min(1, Math.hypot(x, z - sz) / far); return { x, z, d: f < 0.18 ? tiny : f < 0.42 || R() < 0.3 ? pick(small) : sel(0.6, lerp(0.85, 1.5, p.t), (i) => i.id !== 'aji'), sq: R() < 0.5 }; });
+    const K = 5 + Math.round(p.t * 8 + p.u * 5), seeds = Array.from({ length: K }, (_, i) => { const x = R() * W, z = (i + 0.5 + (R() - 0.5) * 0.7) / K * 2 * H - H, f = Math.min(1, Math.hypot(x, z - sz) / far); return { x, z, d: f < 0.18 ? tiny : f < 0.42 || R() < 0.3 ? pick(small) : sel(0.6, lerp(0.85, 1.5, p.t), (i) => i.id !== 'aji'), sq: R() < 0.5 }; });
     const near = (x, z) => seeds.reduce((a, s) => { const e = (s.x - x) ** 2 + (s.z - z) ** 2; return e < a[0] ? [e, s] : a; }, [1e9, null])[1], base = b.out.length;
     for (let m = 1; m < 6; m *= 1.12) { b.out.length = base; for (const s of seeds) { const g = (s.d.reach * 2 + 0.22) * m, gz = (s.d.shape === 'cap' || s.d.shape === 'box' ? ((s.d.r ?? s.d.z / 2) * 2 + 0.3) * m : g) * (s.sq ? 1 : 0.87); let row = 0;
       for (let z = -H + gz / 2 + 0.2; z < H; z += gz, row++) for (let x = (s.sq ? 0.5 : (row % 2) / 2) * g; x < W; x += g) for (const q of x ? [-1, 1] : [1]) if (near(x, z) === s && b.zones.every((o) => Math.hypot(o[0] - q * x, o[1] - z) > o[2] + s.d.reach)) b.put(s.d.id, q * x, z); }
@@ -149,7 +156,7 @@ const HAND = [
     b.put('watermelon', -6.8, 9.4); b.put('watermelon', 6.8, 9.4);
   } },
 ];
-export const COUNT = 20;
+export const COUNT = 50;
 export const LEVELS = Array.from({ length: COUNT }, (_, n) => { const L = HAND[n] ?? generate(n); return { ...L, n, d: difficulty(n), boss: n % 5 === 4, time: TUNE[n]?.time ?? 120 }; });
 export function layout(L) {
   const b = builder(L.W, L.H, L.start, L.cap); L.build(b);
