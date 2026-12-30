@@ -51,5 +51,5 @@ for (const k in ITEMS) {
   d.reach = d.shape === 'cap' ? d.len / 2 : d.shape === 'box' ? Math.hypot(d.x, d.z) / 2 : d.r;
 }
 // 穴の半径(サイズ1〜)。後ろの2つは、おやつや お助けで特別に大きくなった時だけ使う
-export const RADII = [0.62, 0.84, 1.08, 1.36, 1.7, 2.1, 2.5, 2.95, 3.5, 4.1];
-export const BASE_MAX = 8;
+export const RADII = [0.62, 0.84, 1.08, 1.36, 1.7, 2.1, 2.5, 2.95, 3.5, 4.1, 4.75, 5.4];
+export const BASE_MAX = 9;

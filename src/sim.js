@@ -46,6 +46,9 @@ export class Sim {
       const avail = this.items.reduce((a, i) => a + (!i.d.bonus && i.d.need <= RADII[s] ? i.d.pts : 0), 0);
       this.steps.push(Math.max((this.steps[s - 1] ?? 0) + 5, Math.round(Math.min(avail * 0.75, all * GROW[s] ** (1 + 0.4 * (L.t ?? 0)) * L.grow))));
     }
+    // 全部入る大きさになった後も、終わり近くまで食べるほど大きくなる
+    const k = this.steps.length, top = Math.min(BASE_MAX, Math.round(7 + 2 * (L.t ?? 0))), from = this.steps[k - 1] ?? 0;
+    for (let i = 1; i <= top - k; i++) this.steps.push(Math.max(this.steps.at(-1) + 5, Math.round(from + Math.max(0, all * 0.88 - from) * (i / (top - k)) ** 1.15)));
     this.events = [];
   }
   makeRing() {
