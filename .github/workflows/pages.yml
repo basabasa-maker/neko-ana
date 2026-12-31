@@ -5,14 +5,24 @@ on:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: false }
 jobs:
+  test: # 全部の面を8台で手分けして検査する
+    runs-on: ubuntu-latest
+    strategy: { matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node test/play.mjs --part=${{ matrix.part }}/8
+      - run: node test/extra.mjs --part=${{ matrix.part }}/8
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist/pwa }

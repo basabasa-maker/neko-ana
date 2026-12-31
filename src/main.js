@@ -116,7 +116,7 @@ function draw(dt) {
   const sp2 = Math.min(75, D * 0.78); if (Math.abs(sp2 - span) > span * 0.06) { span = sp2; const s = sun.shadow.camera; s.left = s.bottom = -span; s.right = s.top = span; s.near = 1; s.far = span * 5; s.updateProjectionMatrix(); }
   sun.position.set(look.x - span * 0.62, span * 1.3, look.z - span * 0.4); sun.target.position.copy(look);
   crowd.begin(cam, innerHeight, detail);
-  for (const g of crowd.g) for (const it of g.items) { if (it.state === 2) continue; const p = it.body.translation(), q = it.body.rotation(), s = it.state === 1 ? Math.max(0.05, Math.min(1, 1 + (p.y + 0.6) / 6)) : 1; P.set(p.x, p.y, p.z); Q.set(q.x, q.y, q.z, q.w); K.setScalar(s); M.compose(P, Q, K); crowd.add(g, p.x, p.y, p.z, M, s); }
+  for (const g of crowd.g) for (const it of g.items) { if (it.state === 2) continue; const { p, q } = it, s = it.state === 1 ? Math.max(0.05, Math.min(1, 1 + (p.y + 0.6) / 6)) : 1; P.set(p.x, p.y, p.z); Q.set(q.x, q.y, q.z, q.w); K.setScalar(s); M.compose(P, Q, K); crowd.add(g, p.x, p.y, p.z, M, s); }
   crowd.end();
   // 穴の手前の塔を透かす
   const pr = renderer.getPixelRatio(); P.set(h.x, 0, h.z).project(cam); const hd = cam.position.distanceTo(K.set(h.x, 0, h.z)); peek.value.set((P.x + 1) / 2 * innerWidth * pr, (P.y + 1) / 2 * innerHeight * pr, ez > 0.9 ? h.r * 2.1 / hd * innerHeight / 2 / Math.tan(cam.fov * Math.PI / 360) * pr : 0, hd - h.r * 1.2 - 2.2);

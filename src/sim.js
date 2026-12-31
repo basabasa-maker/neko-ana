@@ -26,28 +26,30 @@ export class Sim {
         .setLinearDamping(0.25).setAngularDamping(d.shape === 'ball' ? 2.2 : 1));
       const c = w.createCollider(shape(d).setDensity(1).setFriction(0.75).setRestitution(0.02).setCollisionGroups(FAR), body);
       body.sleep();
-      return { d, body, c, state: 0, near: false, g: o.g, x: o.x, y: o.y, z: o.z };
+      return { d, body, c, state: 0, near: false, g: o.g, x: o.x, y: o.y, z: o.z, p: body.translation(), q: body.rotation() };
     });
     // 塔や山は、穴が触れるまで固定しておく。触れた物と、その上に乗っている物だけが崩れる
     const gs = {}; for (const i of this.items) if (i.g) (gs[i.g] ??= []).push(i);
     for (const k in gs) for (const a of gs[k]) a.above = gs[k].filter((b) => b.y > a.y + 0.05 && b.y - a.y < a.d.half + b.d.half + 0.12 && Math.hypot(a.x - b.x, a.z - b.z) < (a.d.reach + b.d.reach) * 0.92);
+    // 位置 p と向き q は動いた物だけ読み直す。止まった物は前の値のまま使えるので、数が多くても軽い
+    this.byBody = new Map(this.items.map((i) => [i.body.handle, i])); this.moving = new Set();
     this.left = this.total = this.items.filter((i) => !i.d.bonus).length;
-    this.extra = 0; this.big = 0; this.magnet = 0; // おやつで増えた分、大きくなる残り秒、吸い寄せの残り秒
+    this.cap = Math.min(RADII.length - 1, Math.max(BASE_MAX, L.top ?? 0) + 2); this.extra = 0; this.big = 0; this.magnet = 0; // おやつで増えた分、大きくなる残り秒、吸い寄せの残り秒
     this.score = 0; this.time = 0; this.size = 0;
     this.hole = { x: L.start[0], z: L.start[1], r: RADII[0], vx: 0, vz: 0 };
     this.ringBody = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
     this.ring = [];
     this.makeRing();
     // 成長の節目は全体の点数の割合で決める。ただし、その時点で入る物の75%を超えない。だから必ず全部食べ切れる
-    const big = Math.max(...this.items.map((i) => i.d.need));
+    const big = Math.max(...this.items.map((i) => i.d.need)), end = L.top ?? BASE_MAX;
     const all = this.items.reduce((a, i) => a + (i.d.bonus ? 0 : i.d.pts), 0);
     this.steps = [];
-    for (let s = 0; s < BASE_MAX && RADII[s] < big * 1.12; s++) {
+    for (let s = 0; s < end && RADII[s] < big * 1.12; s++) {
       const avail = this.items.reduce((a, i) => a + (!i.d.bonus && i.d.need <= RADII[s] ? i.d.pts : 0), 0);
-      this.steps.push(Math.max((this.steps[s - 1] ?? 0) + 5, Math.round(Math.min(avail * 0.75, all * GROW[s] ** (1 + 0.4 * (L.t ?? 0)) * L.grow))));
+      this.steps.push(Math.max((this.steps[s - 1] ?? 0) + 5, Math.round(L.top ? Math.min(avail * 0.5, all * ((s + 1) / end) ** 2.3 * 0.8) : Math.min(avail * 0.75, all * GROW[s] ** (1 + 0.4 * (L.t ?? 0)) * L.grow))));
     }
     // 全部入る大きさになった後も、終わり近くまで食べるほど大きくなる
-    const k = this.steps.length, top = Math.min(BASE_MAX, Math.round(7 + 2 * (L.t ?? 0))), from = this.steps[k - 1] ?? 0;
+    const k = this.steps.length, top = L.top ?? Math.min(BASE_MAX, Math.round(7 + 2 * (L.t ?? 0))), from = this.steps[k - 1] ?? 0;
     for (let i = 1; i <= top - k; i++) this.steps.push(Math.max(this.steps.at(-1) + 5, Math.round(from + Math.max(0, all * 0.88 - from) * (i / (top - k)) ** 1.15)));
     this.events = [];
   }
@@ -62,7 +64,7 @@ export class Sim {
     }
   }
   // 実際の穴のサイズ = 点数での成長 + おやつ + お助け
-  get level2() { return Math.min(RADII.length - 1, this.size + this.extra + (this.big > 0 ? 2 : 0)); }
+  get level2() { return Math.min(this.cap, this.size + this.extra + (this.big > 0 ? 2 : 0)); }
   get speed() { return 5 + this.hole.r * 2.1; }
   get growth() { const a = this.steps[this.size - 1] ?? 0, b = this.steps[this.size]; return b === undefined ? 1 : Math.min(1, (this.score - a) / (b - a)); }
   // ix,iz: -1〜1 の向き
@@ -81,12 +83,12 @@ export class Sim {
     this.blocked = null;
     for (const it of this.items) {
       if (it.state === 2) continue;
-      const b = it.body, p = b.translation();
+      const b = it.body, p = it.p;
       const dx = h.x - p.x, dz = h.z - p.z, dist = Math.hypot(dx, dz);
       if (it.state === 1) {
         const v = b.linvel();
         b.setLinvel({ x: h.vx + dx * 5, y: Math.min(v.y, -2.5), z: h.vz + dz * 5 }, true);
-        if (p.y < -7) { it.state = 2; this.world.removeRigidBody(b); it.body = it.c = null; }
+        if (p.y < -7) { it.state = 2; this.byBody.delete(b.handle); this.moving.delete(it); this.world.removeRigidBody(b); it.body = it.c = null; }
         continue;
       }
       if (this.magnet > 0 && it.d.need <= h.r && dist < h.r + 3.4 && dist > h.r * 0.6) {
@@ -123,7 +125,11 @@ export class Sim {
         b.setLinvel({ x: 0, y: 0, z: 0 }, true); this.rescued = (this.rescued ?? 0) + 1;
       }
     }
-    this.world.step(); this.time += DT;
+    this.world.step(); this.time += DT; this.refresh();
+  }
+  refresh() {
+    const now = new Set(); this.world.forEachActiveRigidBody((b) => { const it = this.byBody.get(b.handle); if (it) { now.add(it); this.moving.add(it); } });
+    for (const it of this.moving) { it.p = it.body.translation(); it.q = it.body.rotation(); } this.moving = now; // 眠った直後の物も、もう1回だけ読む
   }
   release(it) { const q = [it]; while (q.length) { const a = q.pop(); if (!a.g) continue; a.g = 0; a.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true); q.push(...a.above); } }
   swallow(it) {
@@ -137,7 +143,7 @@ export class Sim {
   nearest() {
     let best = null, bd = 1e9;
     for (const it of this.items) if (it.state === 0 && !it.d.bonus) {
-      const p = it.body.translation(), d = Math.hypot(p.x - this.hole.x, p.z - this.hole.z) + Math.max(0, p.y - it.d.half) * 0.5 + (it.d.need > this.hole.r ? 1e4 : 0);
+      const p = it.p, d = Math.hypot(p.x - this.hole.x, p.z - this.hole.z) + Math.max(0, p.y - it.d.half) * 0.5 + (it.d.need > this.hole.r ? 1e4 : 0);
       if (d < bd) { bd = d; best = { it, x: p.x, z: p.z, d }; }
     }
     return best;
