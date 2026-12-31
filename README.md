@@ -47,7 +47,7 @@
 | `test/extra.mjs` | おやつ・お助けの検査 |
 | `lab/build.mjs` | 下の見本ページを `dist/lab/` に作る |
 | `lab/book.js` | 食べ物の見本帳（`dist/lab/book.html?k=鮨,パン&c=5`、`?id=ramen`） |
-| `lab/shot-book.js` `lab/shot-levels.js` | 見本帳と面の画面をPlaywrightで撮る |
+| `lab/open-all.js` | 全部の面を画面で開き、エラーが無いか見る（Playwrightで実行） |
 | `lab/show.js` | 動画用の70・80・90・100面（見せるだけで遊べない。`dist/lab/show.html?n=100&t=5`） |
 | `lab/list.mjs` | 面ごとの量・種類・おやつの一覧 |
 
